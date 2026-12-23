@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes emergencyPulse {
+  0%, 100% {
+    background-color: rgb(185 28 28);
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    background-color: rgb(220 38 38);
+    box-shadow: 0 0 28px 6px rgba(239, 68, 68, 0.45);
+  }
+}
+
+.animate-emergency {
+  animation: emergencyPulse 1.4s ease-in-out infinite;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
+  }
+}
+
+/* Thermal Slip Print Support */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #thermal-slip-print,
+  #thermal-slip-print * {
+    visibility: visible;
+  }
+  #thermal-slip-print {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

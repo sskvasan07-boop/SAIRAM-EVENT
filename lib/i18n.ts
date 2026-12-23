@@ -1,0 +1,518 @@
+import type { LanguageCode } from "./types";
+
+export interface TranslationDict {
+  appName: string;
+  tagline: string;
+  builtBy: string;
+  bookNewToken: string;
+  returningPatient: string;
+  enterPhone: string;
+  checkInTitle: string;
+  getToken: string;
+  yourToken: string;
+  nowServing: string;
+  nextUp: string;
+  queuePosition: string;
+  estimatedWait: string;
+  minutes: string;
+  patientsAhead: string;
+  notifyMe3Away: string;
+  notificationsEnabled: string;
+  emergencyAlert: string;
+  emergencyDelayNote: string;
+  clinicPaused: string;
+  waiting: string;
+  serving: string;
+  completed: string;
+  skipped: string;
+  priorityNormal: string;
+  priorityFollowup: string;
+  priorityEmergency: string;
+  patientName: string;
+  phone: string;
+  age: string;
+  email: string;
+  symptoms: string;
+  offlineBadge: string;
+  onlineBadge: string;
+  syncedMessage: string;
+  searchToken: string;
+  trackToken: string;
+  backHome: string;
+  language: string;
+  speechAnnouncement: (token: string) => string;
+  emergencyAnnouncement: (token: string, delay: number) => string;
+}
+
+export interface LanguageMeta {
+  code: LanguageCode;
+  nativeName: string;
+  englishName: string;
+  speechLang: string;
+  dir?: "ltr" | "rtl";
+}
+
+export const LANGUAGES: LanguageMeta[] = [
+  { code: "en", nativeName: "English", englishName: "English", speechLang: "en-IN" },
+  { code: "ta", nativeName: "தமிழ்", englishName: "Tamil", speechLang: "ta-IN" },
+  { code: "hi", nativeName: "हिन्दी", englishName: "Hindi", speechLang: "hi-IN" },
+  { code: "te", nativeName: "తెలుగు", englishName: "Telugu", speechLang: "te-IN" },
+  { code: "kn", nativeName: "ಕನ್ನಡ", englishName: "Kannada", speechLang: "kn-IN" },
+  { code: "ml", nativeName: "മലയാളം", englishName: "Malayalam", speechLang: "ml-IN" },
+  { code: "bn", nativeName: "বাংলা", englishName: "Bengali", speechLang: "bn-IN" },
+  { code: "mr", nativeName: "मराठी", englishName: "Marathi", speechLang: "mr-IN" },
+  { code: "gu", nativeName: "ગુજરાતી", englishName: "Gujarati", speechLang: "gu-IN" },
+  { code: "pa", nativeName: "ਪੰਜਾਬੀ", englishName: "Punjabi", speechLang: "pa-IN" },
+  { code: "or", nativeName: "ଓଡ଼ିଆ", englishName: "Odia", speechLang: "or-IN" },
+  { code: "as", nativeName: "অসমীয়া", englishName: "Assamese", speechLang: "as-IN" },
+  { code: "ur", nativeName: "اردو", englishName: "Urdu", speechLang: "ur-IN", dir: "rtl" },
+  { code: "kok", nativeName: "कोंकणी", englishName: "Konkani", speechLang: "hi-IN" },
+  { code: "mni", nativeName: "মৈতৈলোন্", englishName: "Manipuri / Meitei", speechLang: "bn-IN" },
+  { code: "sa", nativeName: "संस्कृतम्", englishName: "Sanskrit", speechLang: "hi-IN" },
+];
+
+type PartialDict = Omit<TranslationDict, "speechAnnouncement" | "emergencyAnnouncement">;
+
+const EN: PartialDict = {
+  appName: "MediPulse Queue",
+  tagline: "Standalone Government Clinic Queue OS",
+  builtBy: "Built by Team Ctrl + Alt + Defeat",
+  bookNewToken: "Book New Token",
+  returningPatient: "I'm a Returning Patient",
+  enterPhone: "Enter phone number",
+  checkInTitle: "Quick Self Check-In",
+  getToken: "Get Token",
+  yourToken: "Your Token",
+  nowServing: "Now Serving",
+  nextUp: "Next Up",
+  queuePosition: "Queue Position",
+  estimatedWait: "Est. Wait",
+  minutes: "mins",
+  patientsAhead: "patients ahead",
+  notifyMe3Away: "Notify me when 3 patients away",
+  notificationsEnabled: "Alert armed (3 away)",
+  emergencyAlert: "EMERGENCY IN PROGRESS",
+  emergencyDelayNote: "Added wait due to Emergency",
+  clinicPaused: "Clinic Temporarily Paused",
+  waiting: "Waiting",
+  serving: "Serving Now",
+  completed: "Completed",
+  skipped: "Skipped",
+  priorityNormal: "Standard",
+  priorityFollowup: "Follow-up",
+  priorityEmergency: "Emergency",
+  patientName: "Full Name",
+  phone: "Mobile Number",
+  age: "Age",
+  email: "Email (for PDF summary)",
+  symptoms: "Symptoms / Reason for Visit",
+  offlineBadge: "Offline Mode — Local Queue Active",
+  onlineBadge: "Live Sync",
+  syncedMessage: "Synced offline tokens",
+  searchToken: "Enter Token (e.g. T-002)",
+  trackToken: "Track",
+  backHome: "Back to Tracker",
+  language: "Language",
+};
+
+const BASE_TRANSLATIONS: Record<LanguageCode, Partial<PartialDict>> = {
+  en: EN,
+  ta: {
+    bookNewToken: "புதிய டோக்கன் பெறவும்",
+    returningPatient: "மீண்டும் வரும் நோயாளி",
+    enterPhone: "தொலைபேசி எண்ணை உள்ளிடவும்",
+    checkInTitle: "விரைவு சுய பதிவு",
+    getToken: "டோக்கன் பெறுக",
+    yourToken: "உங்கள் டோக்கன்",
+    nowServing: "தற்போது அழைக்கப்படும் எண்",
+    nextUp: "அடுத்த எண்கள்",
+    queuePosition: "வரிசை எண்",
+    estimatedWait: "மதிப்பிடப்பட்ட நேரம்",
+    minutes: "நிமிடங்கள்",
+    patientsAhead: "பேர் முன்னால்",
+    notifyMe3Away: "3 பேர் முன்னால் இருக்கும்போது அறிவிக்கவும்",
+    notificationsEnabled: "அறிவிப்பு தயார்",
+    emergencyAlert: "அவசர சிகிச்சை நடைபெறுகிறது",
+    emergencyDelayNote: "அவசர சிகிச்சை காரணமாக தாமதம்",
+    clinicPaused: "மருத்துவமனை தற்காலிகமாக நிறுத்தப்பட்டுள்ளது",
+    waiting: "காத்திருப்பு",
+    serving: "அழைக்கப்படுகிறது",
+    completed: "முடிந்தது",
+    skipped: "தவிர்க்கப்பட்டது",
+    priorityNormal: "சாதாரண",
+    priorityFollowup: "தொடர் சிகிச்சை",
+    priorityEmergency: "அவசரம்",
+    patientName: "முழு பெயர்",
+    phone: "மொபைல் எண்",
+    age: "வயது",
+    email: "மின்னஞ்சல்",
+    symptoms: "அறிகுறிகள்",
+    offlineBadge: "ஆஃப்லைன் பயன்முறை",
+    onlineBadge: "நேரலை இணைப்பு",
+    trackToken: "கண்காணி",
+    backHome: "முகப்பு",
+    language: "மொழி",
+  },
+  hi: {
+    bookNewToken: "नया टोकन बुक करें",
+    returningPatient: "मैं पुराना मरीज़ हूँ",
+    enterPhone: "मोबाइल नंबर दर्ज करें",
+    checkInTitle: "त्वरित सेल्फ चेक-इन",
+    getToken: "टोकन प्राप्त करें",
+    yourToken: "आपका टोकन",
+    nowServing: "अभी सेवा में",
+    nextUp: "अगले टोकन",
+    queuePosition: "कतार स्थिति",
+    estimatedWait: "अनुमानित प्रतीक्षा",
+    minutes: "मिनट",
+    patientsAhead: "मरीज़ आगे",
+    notifyMe3Away: "3 मरीज़ बाकी होने पर सूचित करें",
+    notificationsEnabled: "अलर्ट चालू है",
+    emergencyAlert: "आपातकालीन स्थिति सक्रिय",
+    emergencyDelayNote: "आपातकाल के कारण अतिरिक्त समय",
+    clinicPaused: "क्लिनिक अस्थायी रूप से रुका है",
+    waiting: "प्रतीक्षा में",
+    serving: "जारी है",
+    completed: "पूर्ण",
+    skipped: "छोड़ा गया",
+    priorityNormal: "सामान्य",
+    priorityFollowup: "फॉलो-अप",
+    priorityEmergency: "आपातकालीन",
+    patientName: "पूरा नाम",
+    phone: "मोबाइल नंबर",
+    age: "उम्र",
+    email: "ईमेल (PDF सारांश के लिए)",
+    symptoms: "लक्षण / आने का कारण",
+    offlineBadge: "ऑफ़लाइन मोड",
+    onlineBadge: "लाइव सिंक",
+    trackToken: "ट्रैक करें",
+    backHome: "मुख्य पृष्ठ",
+    language: "भाषा",
+  },
+  te: {
+    bookNewToken: "కొత్త టోకెన్ పొందండి",
+    returningPatient: "నేను పాత రోగిని",
+    enterPhone: "ఫోన్ నంబర్ నమోదు చేయండి",
+    checkInTitle: "త్వరిత చెక్-ఇన్",
+    getToken: "టోకెన్ తీసుకోండి",
+    yourToken: "మీ టోకెన్",
+    nowServing: "ప్రస్తుతం సేవలో",
+    nextUp: "తదుపరి టోకెన్లు",
+    queuePosition: "క్యూ స్థానం",
+    estimatedWait: "అంచనా వేచి సమయం",
+    minutes: "నిమిషాలు",
+    patientsAhead: "రోగులు ముందున్నారు",
+    notifyMe3Away: "3 మంది ముందు ఉన్నప్పుడు తెలియజేయండి",
+    emergencyAlert: "అత్యవసర పరిస్థితి",
+    clinicPaused: "క్లినిక్ తాత్కాలికంగా నిలిపివేయబడింది",
+    waiting: "వేచి ఉన్నారు",
+    serving: "పిలవబడుతోంది",
+    completed: "పూర్తయింది",
+    priorityNormal: "సాధారణ",
+    priorityFollowup: "ఫాలో-అప్",
+    priorityEmergency: "అత్యవసరం",
+    patientName: "పూర్తి పేరు",
+    phone: "మొబైల్ నంబర్",
+    age: "వయస్సు",
+    symptoms: "లక్షణాలు",
+    language: "భాష",
+  },
+  kn: {
+    bookNewToken: "ಹೊಸ ಟೋಕನ್ ಪಡೆಯಿರಿ",
+    returningPatient: "ನಾನು ಹಳೆಯ ರೋಗಿ",
+    enterPhone: "ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ",
+    checkInTitle: "ತ್ವರಿತ ಚೆಕ್-ಇನ್",
+    getToken: "ಟೋಕನ್ ಪಡೆಯಿರಿ",
+    yourToken: "ನಿಮ್ಮ ಟೋಕನ್",
+    nowServing: "ಈಗ ಸೇವೆಯಲ್ಲಿ",
+    nextUp: "ಮುಂದಿನ ಟೋಕನ್‌ಗಳು",
+    queuePosition: "ಸರತಿ ಸ್ಥಾನ",
+    estimatedWait: "ಅಂದಾಜು ಕಾಯುವ ಸಮಯ",
+    minutes: "ನಿಮಿಷ",
+    patientsAhead: "ರೋಗಿಗಳು ಮುಂದೆ",
+    notifyMe3Away: "3 ರೋಗಿಗಳು ಬಾಕಿ ಇದ್ದಾಗ ತಿಳಿಸಿ",
+    emergencyAlert: "ತುರ್ತು ಚಿಕಿತ್ಸೆ ನಡೆಯುತ್ತಿದೆ",
+    clinicPaused: "ಕ್ಲಿನಿಕ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ವಿರಾಮದಲ್ಲಿದೆ",
+    waiting: "ಕಾಯುತ್ತಿದೆ",
+    serving: "ಕರೆದಿದೆ",
+    completed: "ಪೂರ್ಣಗೊಂಡಿದೆ",
+    priorityNormal: "ಸಾಮಾನ್ಯ",
+    priorityFollowup: "ಫಾಲೋ-ಅಪ್",
+    priorityEmergency: "ತುರ್ತು",
+    language: "ಭಾಷೆ",
+  },
+  ml: {
+    bookNewToken: "പുതിയ ടോക്കൺ എടുക്കുക",
+    returningPatient: "പഴയ രോഗിയാണ്",
+    enterPhone: "ഫോൺ നമ്പർ നൽകുക",
+    checkInTitle: "വേഗത്തിലുള്ള ചെക്ക്-ഇൻ",
+    getToken: "ടോക്കൺ എടുക്കുക",
+    yourToken: "നിങ്ങളുടെ ടോക്കൺ",
+    nowServing: "ഇപ്പോൾ വിളിക്കുന്നത്",
+    nextUp: "അടുത്ത ടോക്കണുകൾ",
+    queuePosition: "ക്യൂ സ്ഥാനം",
+    estimatedWait: "കണക്കാക്കിയ സമയം",
+    minutes: "മിനിറ്റ്",
+    patientsAhead: "പേർ മുന്നിൽ",
+    notifyMe3Away: "3 പേർ മുന്നിലാകുമ്പോൾ അറിയിക്കുക",
+    emergencyAlert: "അടിയന്തര ചികിത്സ നടക്കുന്നു",
+    clinicPaused: "ക്ലിനിക് താൽക്കാലികമായി നിർത്തിവച്ചിരിക്കുന്നു",
+    waiting: "കാത്തിരിക്കുന്നു",
+    serving: "വിളിക്കുന്നു",
+    completed: "പൂർത്തിയായി",
+    priorityNormal: "സാധാരണ",
+    priorityFollowup: "തുടർ പരിശോധന",
+    priorityEmergency: "അടിയന്തരം",
+    language: "ഭാഷ",
+  },
+  bn: {
+    bookNewToken: "নতুন টোকেন নিন",
+    returningPatient: "আমি পুরোনো রোগী",
+    enterPhone: "ফোন নম্বর লিখুন",
+    checkInTitle: "দ্রুত চেক-ইন",
+    getToken: "টোকেন নিন",
+    yourToken: "আপনার টোকেন",
+    nowServing: "এখন চলছে",
+    nextUp: "পরবর্তী টোকেন",
+    queuePosition: "লাইনের অবস্থান",
+    estimatedWait: "আনুমানিক অপেক্ষা",
+    minutes: "মিনিট",
+    patientsAhead: "রোগী আগে",
+    notifyMe3Away: "৩ জন বাকি থাকলে জানান",
+    emergencyAlert: "জরুরি অবস্থা চলছে",
+    clinicPaused: "ক্লিনিক সাময়িকভাবে বিরত",
+    waiting: "অপেক্ষমাণ",
+    serving: "চলছে",
+    completed: "সম্পন্ন",
+    priorityNormal: "সাধারণ",
+    priorityFollowup: "ফলো-আপ",
+    priorityEmergency: "জরুরি",
+    language: "ভাষা",
+  },
+  mr: {
+    bookNewToken: "नवीन टोकन घ्या",
+    returningPatient: "मी जुना रुग्ण आहे",
+    enterPhone: "फोन नंबर टाका",
+    checkInTitle: "जलद सेल्फ चेक-इन",
+    getToken: "टोकन मिळवा",
+    yourToken: "तुमचे टोकन",
+    nowServing: "आता सुरू",
+    nextUp: "पुढील टोकन",
+    queuePosition: "रांग क्रमांक",
+    estimatedWait: "अंदाजे प्रतीक्षा",
+    minutes: "मिनिटे",
+    patientsAhead: "रुग्ण पुढे",
+    notifyMe3Away: "३ रुग्ण बाकी असताना कळवा",
+    emergencyAlert: "तातडीची उपचार सेवा सुरू",
+    clinicPaused: "क्लिनिक तात्पुरते थांबवले आहे",
+    waiting: "प्रतीक्षेत",
+    serving: "सुरू आहे",
+    completed: "पूर्ण",
+    priorityNormal: "सामान्य",
+    priorityFollowup: "फॉलो-अप",
+    priorityEmergency: "तातडीचे",
+    language: "भाषा",
+  },
+  gu: {
+    bookNewToken: "નવું ટોકન મેળવો",
+    returningPatient: "હું જૂનો દર્દી છું",
+    enterPhone: "ફોન નંબર દાખલ કરો",
+    checkInTitle: "ઝડપી ચેક-ઇન",
+    getToken: "ટોકન મેળવો",
+    yourToken: "તમારું ટોકન",
+    nowServing: "હાલમાં ચાલુ",
+    nextUp: "આગળના ટોકન",
+    queuePosition: "કતાર ક્રમ",
+    estimatedWait: "અંદાજિત રાહ",
+    minutes: "મિનિટ",
+    patientsAhead: "દર્દીઓ આગળ",
+    notifyMe3Away: "3 દર્દીઓ બાકી હોય ત્યારે જાણ કરો",
+    emergencyAlert: "કટોકટી સારવાર ચાલુ",
+    waiting: "રાહ જુએ છે",
+    serving: "ચાલુ છે",
+    completed: "પૂર્ણ",
+    priorityNormal: "સામાન્ય",
+    priorityFollowup: "ફોલો-અપ",
+    priorityEmergency: "કટોકટી",
+    language: "ભાષા",
+  },
+  pa: {
+    bookNewToken: "ਨਵਾਂ ਟੋਕਨ ਲਓ",
+    returningPatient: "ਮੈਂ ਪੁਰਾਣਾ ਮਰੀਜ਼ ਹਾਂ",
+    enterPhone: "ਫ਼ੋਨ ਨੰਬਰ ਦਰਜ ਕਰੋ",
+    checkInTitle: "ਤੁਰੰਤ ਚੈੱਕ-ਇਨ",
+    getToken: "ਟੋਕਨ ਲਓ",
+    yourToken: "ਤੁਹਾਡਾ ਟੋਕਨ",
+    nowServing: "ਹੁਣ ਚੱਲ ਰਿਹਾ ਹੈ",
+    nextUp: "ਅਗਲੇ ਟੋਕਨ",
+    queuePosition: "ਕਤਾਰ ਸਥਿਤੀ",
+    estimatedWait: "ਅੰਦਾਜ਼ਨ ਉਡੀਕ",
+    minutes: "ਮਿੰਟ",
+    patientsAhead: "ਮਰੀਜ਼ ਅੱਗੇ",
+    emergencyAlert: "ਐਮਰਜੈਂਸੀ ਜਾਰੀ ਹੈ",
+    waiting: "ਉਡੀਕ ਵਿੱਚ",
+    serving: "ਜਾਰੀ ਹੈ",
+    completed: "ਮੁਕੰਮਲ",
+    priorityNormal: "ਆਮ",
+    priorityFollowup: "ਫਾਲੋ-ਅਪ",
+    priorityEmergency: "ਐਮਰਜੈਂਸੀ",
+    language: "ਭਾਸ਼ਾ",
+  },
+  or: {
+    bookNewToken: "ନୂଆ ଟୋକେନ୍ ନିଅନ୍ତୁ",
+    returningPatient: "ମୁଁ ପୁରୁଣା ରୋଗୀ",
+    enterPhone: "ଫୋନ୍ ନମ୍ବର ଦିଅନ୍ତୁ",
+    checkInTitle: "ଶୀଘ୍ର ଚେକ୍-ଇନ୍",
+    getToken: "ଟୋକେନ୍ ନିଅନ୍ତୁ",
+    yourToken: "ଆପଣଙ୍କ ଟୋକେନ୍",
+    nowServing: "ଏବେ ଚାଲିଛି",
+    nextUp: "ପରବର୍ତ୍ତୀ ଟୋକେନ୍",
+    queuePosition: "ଧାଡ଼ି ସ୍ଥାନ",
+    estimatedWait: "ଆନୁମାନିକ ଅପେକ୍ଷା",
+    minutes: "ମିନିଟ୍",
+    emergencyAlert: "ଜରୁରୀକାଳୀନ ସେବା ଚାଲିଛି",
+    waiting: "ଅପେକ୍ଷା",
+    serving: "ଚାଲିଛି",
+    completed: "ସମ୍ପୂର୍ଣ୍ଣ",
+    priorityNormal: "ସାଧାରଣ",
+    priorityFollowup: "ଫଲୋ-ଅପ୍",
+    priorityEmergency: "ଜରୁରୀ",
+    language: "ଭାଷା",
+  },
+  as: {
+    bookNewToken: "নতুন টোকেন লওক",
+    returningPatient: "মই পুৰণি ৰোগী",
+    enterPhone: "ফোন নম্বৰ দিয়ক",
+    checkInTitle: "দ্ৰুত চেক-ইন",
+    getToken: "টোকেন লওক",
+    yourToken: "আপোনাৰ টোকেন",
+    nowServing: "বৰ্তমান চলি আছে",
+    nextUp: "পৰৱৰ্তী টোকেন",
+    queuePosition: "শাৰীৰ স্থান",
+    estimatedWait: "আনুমানিক অপেক্ষা",
+    minutes: "মিনিট",
+    emergencyAlert: "জৰুৰীকালীন সেৱা চলি আছে",
+    waiting: "অপেক্ষাৰত",
+    serving: "চলি আছে",
+    completed: "সম্পূৰ্ণ",
+    priorityNormal: "সাধাৰণ",
+    priorityFollowup: "ফলো-আপ",
+    priorityEmergency: "জৰুৰী",
+    language: "ভাষা",
+  },
+  ur: {
+    bookNewToken: "نیا ٹوکن بک کریں",
+    returningPatient: "میں پرانا مریض ہوں",
+    enterPhone: "فون نمبر درج کریں",
+    checkInTitle: "فوری چیک ان",
+    getToken: "ٹوکن حاصل کریں",
+    yourToken: "آپ کا ٹوکن",
+    nowServing: "ابھی جاری ہے",
+    nextUp: "اگلے ٹوکن",
+    queuePosition: "قطار نمبر",
+    estimatedWait: "متوقع انتظار",
+    minutes: "منٹ",
+    patientsAhead: "مریض آگے",
+    notifyMe3Away: "3 مریض باقی ہونے پر مطلع کریں",
+    emergencyAlert: "ہنگامی صورتحال جاری ہے",
+    clinicPaused: "کلینک عارضی طور پر بند ہے",
+    waiting: "انتظار میں",
+    serving: "جاری ہے",
+    completed: "مکمل",
+    priorityNormal: "عام",
+    priorityFollowup: "فالو اپ",
+    priorityEmergency: "ہنگامی",
+    language: "زبان",
+  },
+  kok: {
+    bookNewToken: "नवें टोकन घेयात",
+    returningPatient: "हांव पोरनो दुयेंती",
+    enterPhone: "फोन नंबर घालात",
+    checkInTitle: "रोखडो चेक-इन",
+    getToken: "टोकन घेयात",
+    yourToken: "तुमचें टोकन",
+    nowServing: "आतां चालू",
+    nextUp: "फुडलीं टोकनां",
+    queuePosition: "रांग क्रम",
+    estimatedWait: "अंदाज राकप",
+    minutes: "मिनटां",
+    emergencyAlert: "आपातकालीन सेवा चालू",
+    waiting: "राकत",
+    serving: "चालू",
+    completed: "पूर्ण",
+    priorityNormal: "सामान्य",
+    priorityFollowup: "फॉलो-अप",
+    priorityEmergency: "तातडीचें",
+    language: "भास",
+  },
+  mni: {
+    bookNewToken: "অঅনৌবা টোকেন লৌউ",
+    returningPatient: "ঐহাক মমাংগী অনাবা",
+    enterPhone: "ফোন নম্বর হাপ্পু",
+    checkInTitle: "খুদক্কী চেক-ইন",
+    getToken: "টোকেন লৌউ",
+    yourToken: "নহাক্কী টোকেন",
+    nowServing: "হৌজিক চৎথরি",
+    nextUp: "মথংগী টোকেন",
+    queuePosition: "পারেংগী মফম",
+    estimatedWait: "ঙাইবা মতম",
+    minutes: "মিনিট",
+    emergencyAlert: "খুদোংথিবা মওং চৎথরি",
+    waiting: "ঙাইরি",
+    serving: "চৎথরি",
+    completed: "লোইরে",
+    priorityNormal: "চপ মান্নবা",
+    priorityFollowup: "ফলো-আপ",
+    priorityEmergency: "ইমর্জেন্সি",
+    language: "লোল",
+  },
+  sa: {
+    bookNewToken: "नूतनं टोकनं प्राप्नुत",
+    returningPatient: "अहं पुरातनः रुग्णः अस्मि",
+    enterPhone: "दूरभाषसङ्ख्यां लिखत",
+    checkInTitle: "शीघ्रं प्रवेशः",
+    getToken: "टोकनं प्राप्नुत",
+    yourToken: "भवतः टोकनम्",
+    nowServing: "सम्प्रति सेवायाम्",
+    nextUp: "अग्रिमं टोकनम्",
+    queuePosition: "पङ्क्तिस्थानम्",
+    estimatedWait: "अनुमानितः प्रतीक्षाकालः",
+    minutes: "निमेषाः",
+    emergencyAlert: "आपत्कालीनसेवा प्रचलति",
+    waiting: "प्रतीक्षमाणः",
+    serving: "प्रचलति",
+    completed: "समाप्तम्",
+    priorityNormal: "सामान्यम्",
+    priorityFollowup: "अनुवर्ती",
+    priorityEmergency: "आपत्कालीनम्",
+    language: "भाषा",
+  },
+};
+
+export function getTranslation(lang: LanguageCode): TranslationDict {
+  const merged: PartialDict = {
+    ...EN,
+    ...(BASE_TRANSLATIONS[lang] ?? {}),
+  };
+
+  return {
+    ...merged,
+    speechAnnouncement: (token: string) => {
+      const spoken = token.replace("-", " ");
+      if (lang === "ta") return `தற்போது அழைக்கப்படும் டோக்கன் ${spoken}`;
+      if (lang === "hi") return `अब टोकन नंबर ${spoken} को बुलाया जा रहा है`;
+      return `Now serving Token ${spoken}`;
+    },
+    emergencyAnnouncement: (token: string, delay: number) => {
+      const spoken = token.replace("-", " ");
+      if (lang === "hi") {
+        return `आपातकालीन टोकन ${spoken} को प्राथमिकता दी गई है। अनुमानित देरी ${delay} मिनट।`;
+      }
+      return `Emergency alert. Now prioritizing Token ${spoken}. Estimated delay added: ${delay} minutes.`;
+    },
+  };
+}
+
+export function getLanguageMeta(lang: LanguageCode): LanguageMeta {
+  return LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
+}
