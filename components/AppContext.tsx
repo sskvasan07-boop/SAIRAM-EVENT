@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { AlertTriangle, X } from "lucide-react";
 import {
   getLanguageMeta,
   getTranslation,
@@ -29,6 +30,9 @@ interface AppContextValue {
   toggleDarkMode: () => void;
   isOnline: boolean;
   backendMode: "supabase" | "local-demo";
+  realtimeStatus: string;
+  dbError: string | null;
+  setDbError: (err: string | null) => void;
   visits: Visit[];
   clinicState: ClinicState;
   refreshQueue: () => Promise<void>;
@@ -54,6 +58,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [clinicState, setClinicState] =
     useState<ClinicState>(DEFAULT_CLINIC_STATE);
   const [lastSyncedMsg, setLastSyncedMsg] = useState<string | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<string>("IDLE");
 
   const backendMode = useMemo(() => getBackendMode(), []);
 
@@ -105,14 +111,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const snap = await fetchClinicSnapshot();
     setVisits(snap.visits);
     setClinicState(snap.clinicState);
+    if (snap.error) {
+      setDbError(snap.error);
+    } else {
+      setDbError(null);
+    }
   }, []);
 
   // Initial load + realtime subscription
   useEffect(() => {
     void refreshQueue();
-    const unsub = subscribeToQueueChanges(() => {
-      void refreshQueue();
-    });
+    const unsub = subscribeToQueueChanges(
+      () => {
+        void refreshQueue();
+      },
+      (status) => {
+        setRealtimeStatus(status);
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setDbError(
+            `Supabase Realtime connection issue (${status}). Verify Realtime is enabled on visits, clinic_state, and patients.`
+          );
+        }
+      }
+    );
     return () => unsub();
   }, [refreshQueue]);
 
@@ -148,6 +169,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleDarkMode,
       isOnline,
       backendMode,
+      realtimeStatus,
+      dbError,
+      setDbError,
       visits,
       clinicState,
       refreshQueue,
@@ -161,6 +185,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleDarkMode,
       isOnline,
       backendMode,
+      realtimeStatus,
+      dbError,
       visits,
       clinicState,
       refreshQueue,
@@ -168,7 +194,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {dbError && (
+        <div
+          role="alert"
+          className="border-b border-red-300 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
+        >
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span className="break-words">{dbError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDbError(null)}
+              aria-label="Dismiss error"
+              className="rounded p-1 hover:bg-red-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      {children}
+    </AppContext.Provider>
+  );
 }
 
 export function useApp() {

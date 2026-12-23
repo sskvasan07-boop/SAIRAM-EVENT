@@ -38,6 +38,39 @@ function getDefaultClinicState(): ClinicState {
   };
 }
 
+function formatSupabaseError(
+  context: string,
+  error: { message?: string; code?: string; details?: string; hint?: string } | unknown
+): Error {
+  if (error && typeof error === "object" && "message" in error) {
+    const e = error as {
+      message?: string;
+      code?: string;
+      details?: string;
+      hint?: string;
+    };
+    const parts = [
+      `[${context}] ${e.message || "Unknown Supabase error"}`,
+      e.code ? `(code: ${e.code})` : "",
+      e.hint ? `Hint: ${e.hint}` : "",
+    ].filter(Boolean);
+    const full = parts.join(" ");
+    console.error("Supabase Error:", full, error);
+    return new Error(full);
+  }
+  const msg = `[${context}] ${error instanceof Error ? error.message : String(error)}`;
+  console.error("Supabase Error:", msg, error);
+  return new Error(msg);
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== "undefined" && !navigator.onLine;
+}
+
+// =============================================================================
+// Local Demo Mode helpers — ONLY used when Supabase env vars are NOT configured
+// or when the browser is genuinely offline (for bookings).
+// =============================================================================
 function seedLocalDemoData() {
   if (typeof window === "undefined") return;
   if (window.localStorage.getItem(LS_VISITS)) return;
@@ -74,24 +107,6 @@ function seedLocalDemoData() {
       preferred_lang: "ml",
       created_at: new Date(now - 5 * day).toISOString(),
     },
-    {
-      id: "pat-ramesh",
-      phone: "9876543213",
-      name: "Ramesh Kulkarni",
-      age: 51,
-      email: "ramesh.k@example.com",
-      preferred_lang: "mr",
-      created_at: new Date(now - 2 * day).toISOString(),
-    },
-    {
-      id: "pat-meera",
-      phone: "9876543214",
-      name: "Meera Devi",
-      age: 45,
-      email: "meera.d@example.com",
-      preferred_lang: "te",
-      created_at: new Date(now - 1 * day).toISOString(),
-    },
   ];
 
   const visits: Visit[] = [
@@ -110,20 +125,6 @@ function seedLocalDemoData() {
       created_at: new Date(now - 7 * day).toISOString(),
       called_at: new Date(now - 7 * day + 8 * min).toISOString(),
       completed_at: new Date(now - 7 * day + 14 * min).toISOString(),
-    },
-    {
-      id: "vis-history-2",
-      patient_id: "pat-lakshmi",
-      token_number: "T-019",
-      priority: "normal",
-      status: "completed",
-      symptoms: "Follow-up lab review for HbA1c",
-      doctor_notes: "HbA1c 6.7%. Stable glycemic control. Continue medication.",
-      prescription: "Tab. Metformin 500mg BD after meals (30 days)",
-      wait_minutes: 6,
-      created_at: new Date(now - 3 * day).toISOString(),
-      called_at: new Date(now - 3 * day + 6 * min).toISOString(),
-      completed_at: new Date(now - 3 * day + 11 * min).toISOString(),
     },
     {
       id: "vis-1",
@@ -164,34 +165,6 @@ function seedLocalDemoData() {
       prescription: null,
       wait_minutes: 0,
       created_at: new Date(now - 8 * min).toISOString(),
-      called_at: null,
-      completed_at: null,
-    },
-    {
-      id: "vis-4",
-      patient_id: "pat-ramesh",
-      token_number: "T-004",
-      priority: "normal",
-      status: "waiting",
-      symptoms: "Persistent cough & fatigue",
-      doctor_notes: null,
-      prescription: null,
-      wait_minutes: 0,
-      created_at: new Date(now - 5 * min).toISOString(),
-      called_at: null,
-      completed_at: null,
-    },
-    {
-      id: "vis-5",
-      patient_id: "pat-meera",
-      token_number: "T-005",
-      priority: "normal",
-      status: "waiting",
-      symptoms: "Annual diabetic screening",
-      doctor_notes: null,
-      prescription: null,
-      wait_minutes: 0,
-      created_at: new Date(now - 2 * min).toISOString(),
       called_at: null,
       completed_at: null,
     },
@@ -296,32 +269,56 @@ export function getBackendMode(): "supabase" | "local-demo" {
 export async function fetchClinicSnapshot(): Promise<{
   visits: Visit[];
   clinicState: ClinicState;
+  error: string | null;
 }> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    try {
-      const [visitsRes, stateRes] = await Promise.all([
-        supabase
-          .from("visits")
-          .select("*, patient:patients(*)")
-          .order("created_at", { ascending: true }),
-        supabase.from("clinic_state").select("*").eq("id", 1).maybeSingle(),
-      ]);
-
-      if (!visitsRes.error && visitsRes.data) {
-        const visits = visitsRes.data as Visit[];
-        const clinicState =
-          (stateRes.data as ClinicState | null) ?? getDefaultClinicState();
-        return { visits, clinicState };
-      }
-    } catch {
-      // Fall through to local offline cache
+  if (supabase) {
+    if (isBrowserOffline()) {
+      return {
+        visits: [],
+        clinicState: getDefaultClinicState(),
+        error: "Browser is offline. Showing cached view until connection returns.",
+      };
     }
+
+    const [visitsRes, stateRes] = await Promise.all([
+      supabase
+        .from("visits")
+        .select("*, patient:patients(*)")
+        .order("created_at", { ascending: true }),
+      supabase.from("clinic_state").select("*").eq("id", 1).maybeSingle(),
+    ]);
+
+    if (visitsRes.error) {
+      const err = formatSupabaseError("fetchClinicSnapshot:visits", visitsRes.error);
+      return {
+        visits: [],
+        clinicState: getDefaultClinicState(),
+        error: err.message,
+      };
+    }
+
+    if (stateRes.error) {
+      const err = formatSupabaseError("fetchClinicSnapshot:clinic_state", stateRes.error);
+      return {
+        visits: (visitsRes.data as Visit[]) ?? [],
+        clinicState: getDefaultClinicState(),
+        error: err.message,
+      };
+    }
+
+    return {
+      visits: (visitsRes.data as Visit[]) ?? [],
+      clinicState:
+        (stateRes.data as ClinicState | null) ?? getDefaultClinicState(),
+      error: null,
+    };
   }
 
   return {
     visits: readLocalVisits(),
     clinicState: readLocalClinicState(),
+    error: null,
   };
 }
 
@@ -332,28 +329,33 @@ export async function lookupPatientByPhone(
   if (phone.length < 6) return { patient: null, history: [] };
 
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    try {
-      const { data: patient } = await supabase
-        .from("patients")
-        .select("*")
-        .eq("phone", phone)
-        .maybeSingle();
+  if (supabase) {
+    const { data: patient, error: patErr } = await supabase
+      .from("patients")
+      .select("*")
+      .eq("phone", phone)
+      .maybeSingle();
 
-      if (patient) {
-        const { data: history } = await supabase
-          .from("visits")
-          .select("*")
-          .eq("patient_id", patient.id)
-          .order("created_at", { ascending: false });
-        return {
-          patient: patient as Patient,
-          history: (history as Visit[]) ?? [],
-        };
-      }
-    } catch {
-      // Fallback to local
+    if (patErr) {
+      throw formatSupabaseError("lookupPatientByPhone:patients", patErr);
     }
+
+    if (!patient) return { patient: null, history: [] };
+
+    const { data: history, error: histErr } = await supabase
+      .from("visits")
+      .select("*")
+      .eq("patient_id", patient.id)
+      .order("created_at", { ascending: false });
+
+    if (histErr) {
+      throw formatSupabaseError("lookupPatientByPhone:visits", histErr);
+    }
+
+    return {
+      patient: patient as Patient,
+      history: (history as Visit[]) ?? [],
+    };
   }
 
   const patients = readLocalPatients();
@@ -372,88 +374,137 @@ export async function lookupPatientByPhone(
 export async function bookToken(
   payload: BookTokenPayload
 ): Promise<{ visit: Visit; patient: Patient; offlineQueued: boolean }> {
-  const cleanPhone = payload.phone.replace(/\D/g, "").slice(-10) || payload.phone.trim();
-  const isOffline =
-    typeof navigator !== "undefined" && !navigator.onLine;
+  const cleanPhone =
+    payload.phone.replace(/\D/g, "").slice(-10) || payload.phone.trim();
+  const offline = isBrowserOffline();
 
   const supabase = getSupabaseClient();
-  if (supabase && !isOffline) {
-    try {
-      // Upsert patient by phone
-      const { data: existingPatient } = await supabase
-        .from("patients")
-        .select("*")
-        .eq("phone", cleanPhone)
-        .maybeSingle();
+  if (supabase && !offline) {
+    // Upsert patient by phone — NO silent fallback if Supabase fails!
+    const { data: existingPatient, error: lookupErr } = await supabase
+      .from("patients")
+      .select("*")
+      .eq("phone", cleanPhone)
+      .maybeSingle();
 
-      let patient: Patient;
-      if (existingPatient) {
-        const { data: updated, error: updErr } = await supabase
-          .from("patients")
-          .update({
-            name: payload.name || existingPatient.name,
-            age: payload.age ?? existingPatient.age,
-            email: payload.email || existingPatient.email,
-            preferred_lang:
-              payload.preferred_lang || existingPatient.preferred_lang,
-          })
-          .eq("id", existingPatient.id)
-          .select("*")
-          .single();
-        if (updErr) throw updErr;
-        patient = updated as Patient;
-      } else {
-        const { data: inserted, error: insErr } = await supabase
-          .from("patients")
-          .insert({
-            phone: cleanPhone,
-            name: payload.name,
-            age: payload.age ?? null,
-            email: payload.email ?? null,
-            preferred_lang: payload.preferred_lang ?? "en",
-          })
-          .select("*")
-          .single();
-        if (insErr) throw insErr;
-        patient = inserted as Patient;
-      }
-
-      const { data: allVisits } = await supabase
-        .from("visits")
-        .select("token_number, priority, status, created_at");
-
-      const tokenNumber = computeNextToken(
-        (allVisits as Visit[]) ?? [],
-        payload.priority
-      );
-
-      const { data: visit, error: visitErr } = await supabase
-        .from("visits")
-        .insert({
-          patient_id: patient.id,
-          token_number: tokenNumber,
-          priority: payload.priority,
-          status: "waiting",
-          symptoms: payload.symptoms ?? null,
-          wait_minutes: 0,
-        })
-        .select("*, patient:patients(*)")
-        .single();
-
-      if (visitErr) throw visitErr;
-
-      if (payload.priority === "emergency") {
-        await triggerEmergencyClinicFlag(20);
-      }
-
-      broadcastLocalChange("visit_created");
-      return { visit: visit as Visit, patient, offlineQueued: false };
-    } catch {
-      // Fall back to offline queue / local store gracefully
+    if (lookupErr) {
+      throw formatSupabaseError("bookToken:lookupPatient", lookupErr);
     }
+
+    let patient: Patient;
+    if (existingPatient) {
+      const { data: updated, error: updErr } = await supabase
+        .from("patients")
+        .update({
+          name: payload.name || existingPatient.name,
+          age: payload.age ?? existingPatient.age,
+          email: payload.email || existingPatient.email,
+          preferred_lang:
+            payload.preferred_lang || existingPatient.preferred_lang,
+        })
+        .eq("id", existingPatient.id)
+        .select("*")
+        .single();
+      if (updErr) {
+        throw formatSupabaseError("bookToken:updatePatient", updErr);
+      }
+      patient = updated as Patient;
+    } else {
+      const { data: inserted, error: insErr } = await supabase
+        .from("patients")
+        .insert({
+          phone: cleanPhone,
+          name: payload.name,
+          age: payload.age ?? null,
+          email: payload.email ?? null,
+          preferred_lang: payload.preferred_lang ?? "en",
+        })
+        .select("*")
+        .single();
+      if (insErr) {
+        throw formatSupabaseError("bookToken:insertPatient", insErr);
+      }
+      patient = inserted as Patient;
+    }
+
+    const { data: allVisits, error: listErr } = await supabase
+      .from("visits")
+      .select("token_number, priority, status, created_at");
+
+    if (listErr) {
+      throw formatSupabaseError("bookToken:listVisits", listErr);
+    }
+
+    const tokenNumber = computeNextToken(
+      (allVisits as Visit[]) ?? [],
+      payload.priority
+    );
+
+    const { data: visit, error: visitErr } = await supabase
+      .from("visits")
+      .insert({
+        patient_id: patient.id,
+        token_number: tokenNumber,
+        priority: payload.priority,
+        status: "waiting",
+        symptoms: payload.symptoms ?? null,
+        wait_minutes: 0,
+      })
+      .select("*, patient:patients(*)")
+      .single();
+
+    if (visitErr) {
+      throw formatSupabaseError("bookToken:insertVisit", visitErr);
+    }
+
+    if (payload.priority === "emergency") {
+      await triggerEmergencyClinicFlag(20);
+    }
+
+    broadcastLocalChange("visit_created");
+    return { visit: visit as Visit, patient, offlineQueued: false };
   }
 
-  // Local demo or offline fallback
+  // Genuine offline queueing when Supabase is configured and internet dropped
+  if (supabase && offline) {
+    const tokenNumber = generateOfflineTokenNumber(payload.priority);
+    const localId = uid();
+    const createdAt = new Date().toISOString();
+    const patient: Patient = {
+      id: `offline-${localId}`,
+      phone: cleanPhone,
+      name: payload.name,
+      age: payload.age ?? null,
+      email: payload.email ?? null,
+      preferred_lang: payload.preferred_lang ?? "en",
+      created_at: createdAt,
+    };
+    const visit: Visit = {
+      id: localId,
+      patient_id: patient.id,
+      token_number: tokenNumber,
+      priority: payload.priority,
+      status: "waiting",
+      symptoms: payload.symptoms ?? null,
+      doctor_notes: null,
+      prescription: null,
+      wait_minutes: 0,
+      created_at: createdAt,
+      called_at: null,
+      completed_at: null,
+      patient,
+    };
+    await enqueueOfflineBooking({
+      localId,
+      tokenNumber,
+      payload,
+      createdAt,
+      synced: false,
+    });
+    return { visit, patient, offlineQueued: true };
+  }
+
+  // Local demo mode (only when Supabase env vars are NOT set)
   const patients = readLocalPatients();
   let patient = patients.find((p) => p.phone === cleanPhone);
   if (patient) {
@@ -482,7 +533,7 @@ export async function bookToken(
   }
 
   const visits = readLocalVisits();
-  const tokenNumber = isOffline
+  const tokenNumber = offline
     ? generateOfflineTokenNumber(payload.priority)
     : computeNextToken(visits, payload.priority);
 
@@ -515,23 +566,12 @@ export async function bookToken(
     });
   }
 
-  if (isOffline) {
-    await enqueueOfflineBooking({
-      localId: newVisit.id,
-      tokenNumber,
-      payload,
-      createdAt: newVisit.created_at,
-      synced: false,
-    });
-  }
-
   broadcastLocalChange("visit_created");
-  return { visit: newVisit, patient, offlineQueued: isOffline };
+  return { visit: newVisit, patient, offlineQueued: offline };
 }
 
 export async function syncPendingOfflineBookings(): Promise<number> {
-  if (!isSupabaseConfigured) return 0;
-  if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
+  if (!isSupabaseConfigured || isBrowserOffline()) return 0;
 
   const pending = await getPendingOfflineBookings();
   if (pending.length === 0) return 0;
@@ -542,7 +582,8 @@ export async function syncPendingOfflineBookings(): Promise<number> {
       await bookToken(item.payload);
       await removeOfflineBooking(item.localId);
       syncedCount += 1;
-    } catch {
+    } catch (err) {
+      console.error("Failed syncing offline booking:", item.localId, err);
       break;
     }
   }
@@ -553,20 +594,28 @@ export async function triggerEmergencyClinicFlag(
   addDelayMins = 20
 ): Promise<void> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    const { data: state } = await supabase
+  if (supabase) {
+    const { data: state, error: readErr } = await supabase
       .from("clinic_state")
       .select("*")
       .eq("id", 1)
       .maybeSingle();
+    if (readErr) {
+      throw formatSupabaseError("triggerEmergencyClinicFlag:read", readErr);
+    }
+
     const currentDelay = Number(state?.emergency_delay_mins ?? 0);
-    await supabase
+    const { error: updErr } = await supabase
       .from("clinic_state")
       .update({
         emergency_active: true,
-        emergency_delay_mins: currentDelay === 0 ? addDelayMins : currentDelay + addDelayMins,
+        emergency_delay_mins:
+          currentDelay === 0 ? addDelayMins : currentDelay + addDelayMins,
       })
       .eq("id", 1);
+    if (updErr) {
+      throw formatSupabaseError("triggerEmergencyClinicFlag:update", updErr);
+    }
     broadcastLocalChange("emergency");
     return;
   }
@@ -586,11 +635,14 @@ export async function triggerEmergencyClinicFlag(
 
 export async function clearEmergencyBanner(): Promise<void> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    await supabase
+  if (supabase) {
+    const { error } = await supabase
       .from("clinic_state")
       .update({ emergency_active: false, emergency_delay_mins: 0 })
       .eq("id", 1);
+    if (error) {
+      throw formatSupabaseError("clearEmergencyBanner", error);
+    }
     broadcastLocalChange("clinic_state");
     return;
   }
@@ -607,11 +659,14 @@ export async function clearEmergencyBanner(): Promise<void> {
 
 export async function toggleClinicPause(paused: boolean): Promise<void> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    await supabase
+  if (supabase) {
+    const { error } = await supabase
       .from("clinic_state")
       .update({ is_paused: paused })
       .eq("id", 1);
+    if (error) {
+      throw formatSupabaseError("toggleClinicPause", error);
+    }
     broadcastLocalChange("clinic_state");
     return;
   }
@@ -626,7 +681,10 @@ export async function toggleClinicPause(paused: boolean): Promise<void> {
 }
 
 export async function callNextPatient(): Promise<Visit | null> {
-  const { visits } = await fetchClinicSnapshot();
+  const { visits, error: fetchErr } = await fetchClinicSnapshot();
+  if (fetchErr) {
+    throw new Error(fetchErr);
+  }
   const waiting = sortQueueByPriority(
     visits.filter((v) => v.status === "waiting")
   );
@@ -640,8 +698,7 @@ export async function callNextPatient(): Promise<Visit | null> {
   );
 
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    // Move any currently serving back to completed? Leave caller to decide, or update next directly
+  if (supabase) {
     const { data, error } = await supabase
       .from("visits")
       .update({
@@ -653,10 +710,12 @@ export async function callNextPatient(): Promise<Visit | null> {
       .select("*, patient:patients(*)")
       .single();
 
-    if (!error && data) {
-      broadcastLocalChange("call_next");
-      return data as Visit;
+    if (error) {
+      throw formatSupabaseError("callNextPatient", error);
     }
+
+    broadcastLocalChange("call_next");
+    return data as Visit;
   }
 
   const localVisits = readLocalVisits().map((v) =>
@@ -679,7 +738,10 @@ export async function completeVisitAndCallNext(params: {
   doctorNotes: string;
   prescription: string;
 }): Promise<{ completedVisit: Visit | null; nextVisit: Visit | null }> {
-  const { visits, clinicState } = await fetchClinicSnapshot();
+  const { visits, clinicState, error: fetchErr } = await fetchClinicSnapshot();
+  if (fetchErr) {
+    throw new Error(fetchErr);
+  }
   const current = visits.find((v) => v.id === params.visitId) ?? null;
   const nowIso = new Date().toISOString();
 
@@ -712,10 +774,10 @@ export async function completeVisitAndCallNext(params: {
   );
 
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
+  if (supabase) {
     let completedVisit: Visit | null = null;
     if (current) {
-      const { data } = await supabase
+      const { data, error: compErr } = await supabase
         .from("visits")
         .update({
           status: "completed" as VisitStatus,
@@ -726,6 +788,9 @@ export async function completeVisitAndCallNext(params: {
         .eq("id", current.id)
         .select("*, patient:patients(*)")
         .single();
+      if (compErr) {
+        throw formatSupabaseError("completeVisitAndCallNext:updateVisit", compErr);
+      }
       completedVisit = (data as Visit) ?? null;
     }
 
@@ -736,7 +801,7 @@ export async function completeVisitAndCallNext(params: {
       (v) => v.priority === "emergency"
     );
 
-    await supabase
+    const { error: stateErr } = await supabase
       .from("clinic_state")
       .update({
         avg_consult_mins: newAvg,
@@ -747,12 +812,19 @@ export async function completeVisitAndCallNext(params: {
       })
       .eq("id", 1);
 
+    if (stateErr) {
+      throw formatSupabaseError(
+        "completeVisitAndCallNext:updateClinicState",
+        stateErr
+      );
+    }
+
     const nextVisit = await callNextPatient();
     broadcastLocalChange("complete_and_next");
     return { completedVisit, nextVisit };
   }
 
-  // Local mode
+  // Local mode (only when Supabase is NOT configured)
   let localVisits = readLocalVisits().map((v) =>
     v.id === params.visitId
       ? {
@@ -812,14 +884,17 @@ export async function skipVisitAndCallNext(
   visitId: string
 ): Promise<Visit | null> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    await supabase
+  if (supabase) {
+    const { error } = await supabase
       .from("visits")
       .update({
         status: "skipped" as VisitStatus,
         completed_at: new Date().toISOString(),
       })
       .eq("id", visitId);
+    if (error) {
+      throw formatSupabaseError("skipVisitAndCallNext", error);
+    }
     const next = await callNextPatient();
     broadcastLocalChange("skip");
     return next;
@@ -845,12 +920,15 @@ export async function fetchPatientHistory(
   excludeVisitId?: string
 ): Promise<Visit[]> {
   const supabase = getSupabaseClient();
-  if (supabase && (typeof navigator === "undefined" || navigator.onLine)) {
-    const { data } = await supabase
+  if (supabase) {
+    const { data, error } = await supabase
       .from("visits")
       .select("*")
       .eq("patient_id", patientId)
       .order("created_at", { ascending: false });
+    if (error) {
+      throw formatSupabaseError("fetchPatientHistory", error);
+    }
     return ((data as Visit[]) ?? []).filter((v) => v.id !== excludeVisitId);
   }
 
@@ -862,13 +940,16 @@ export async function fetchPatientHistory(
     );
 }
 
-export function subscribeToQueueChanges(onChange: () => void): () => void {
+export function subscribeToQueueChanges(
+  onChange: () => void,
+  onStatus?: (status: string) => void
+): () => void {
   const supabase = getSupabaseClient();
   let channelCleanup = () => {};
 
   if (supabase) {
     const channel = supabase
-      .channel("medipulse-live-queue")
+      .channel(`medipulse-live-queue-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "visits" },
@@ -879,10 +960,20 @@ export function subscribeToQueueChanges(onChange: () => void): () => void {
         { event: "*", schema: "public", table: "clinic_state" },
         () => onChange()
       )
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "patients" },
+        () => onChange()
+      )
+      .subscribe((status) => {
+        if (onStatus) onStatus(status);
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Supabase Realtime channel status:", status);
+        }
+      });
 
     channelCleanup = () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }
 

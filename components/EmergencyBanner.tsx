@@ -36,7 +36,7 @@ export function EmergencyBanner({ large = false }: { large?: boolean }) {
             </div>
           </div>
           <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-            ◆ Position 0 Priority
+            ◆ {t.positionZeroPriority}
           </span>
         </div>
       </div>

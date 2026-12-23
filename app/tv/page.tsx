@@ -160,7 +160,7 @@ export default function TvDisplayPage() {
             ) : (
               <VolumeX className="h-5 w-5" />
             )}
-            Voice {voiceEnabled ? "ON" : "OFF"}
+            {voiceEnabled ? t.voiceOn : t.voiceOff}
           </button>
 
           <Link
@@ -168,7 +168,7 @@ export default function TvDisplayPage() {
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800"
           >
             <ArrowLeft className="h-4 w-4" />
-            Exit
+            {t.exitBtn}
           </Link>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function TvDisplayPage() {
             </div>
           ) : (
             <p className="text-xl text-slate-400">
-              Waiting for Doctor to call next patient
+              {t.waitingForDoctor}
             </p>
           )}
         </div>
@@ -209,7 +209,7 @@ export default function TvDisplayPage() {
               {t.nextUp}
             </h2>
             <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold uppercase text-teal-300">
-              Next 4
+              {t.nextFour}
             </span>
           </div>
 

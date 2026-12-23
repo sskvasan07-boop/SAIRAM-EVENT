@@ -24,7 +24,7 @@ import type { Priority, Visit } from "@/lib/types";
 const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "9999";
 
 function AdminWorkspace() {
-  const { visits, clinicState, refreshQueue } = useApp();
+  const { visits, clinicState, refreshQueue, t, setDbError } = useApp();
   const [siteOrigin, setSiteOrigin] = useState(
     process.env.NEXT_PUBLIC_SITE_URL || "https://medipulse-queue.vercel.app"
   );
@@ -92,6 +92,10 @@ function AdminWorkspace() {
       showToast(
         `Emergency ${res.visit.token_number} inserted at Position 0! All ETAs recalculated.`
       );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setDbError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
@@ -116,15 +120,25 @@ function AdminWorkspace() {
       setAge("");
       setSymptoms("");
       showToast(`Booked walk-in token ${res.visit.token_number}.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setDbError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
   };
 
   const handleClearEmergency = async () => {
-    await clearEmergencyBanner();
-    await refreshQueue();
-    showToast("Emergency banner cleared.");
+    try {
+      await clearEmergencyBanner();
+      await refreshQueue();
+      showToast("Emergency banner cleared.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setDbError(msg);
+      showToast(msg);
+    }
   };
 
   return (
@@ -136,11 +150,10 @@ function AdminWorkspace() {
           </div>
           <div>
             <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-              Admin &amp; Triage Portal
+              {t.adminTitle}
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Manage walk-ins, trigger emergency jumps, and display the clinic
-              check-in QR.
+              {t.adminSubtitle}
             </p>
           </div>
         </div>
@@ -153,7 +166,7 @@ function AdminWorkspace() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <XCircle className="h-4 w-4" />
-              Clear Emergency Banner
+              {t.clearEmergencyBtn}
             </button>
           )}
           <button
@@ -162,7 +175,8 @@ function AdminWorkspace() {
             onClick={handleEmergencyJump}
             className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow-md shadow-red-600/30 transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
           >
-            <AlertTriangle className="h-5 w-5" />+ EMERGENCY JUMP
+            <AlertTriangle className="h-5 w-5" />
+            {t.emergencyJumpBtn}
           </button>
         </div>
       </div>
@@ -181,7 +195,7 @@ function AdminWorkspace() {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-3 flex items-center justify-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <QrCode className="h-5 w-5 text-teal-600" />
-              Permanent Check-In QR
+              {t.permanentQrTitle}
             </div>
             <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
               Print and mount at reception. Patients scan to open{" "}
@@ -199,7 +213,7 @@ function AdminWorkspace() {
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Thermal Slip Preview (80mm)
+                  {t.thermalSlipPreview}
                 </h2>
                 <button
                   type="button"
@@ -207,7 +221,7 @@ function AdminWorkspace() {
                   className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-teal-600"
                 >
                   <Printer className="h-3.5 w-3.5" />
-                  Print
+                  {t.printBtn}
                 </button>
               </div>
 
@@ -250,7 +264,7 @@ function AdminWorkspace() {
           >
             <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
               <UserPlus className="h-5 w-5 text-teal-600" />
-              Walk-In Patient Booking
+              {t.walkInTitle}
             </h2>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -301,7 +315,7 @@ function AdminWorkspace() {
                 disabled={busy}
                 className="rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-teal-700 disabled:opacity-60"
               >
-                Issue Token &amp; Slip
+                {t.issueTokenAndSlip}
               </button>
             </div>
           </form>
@@ -310,7 +324,7 @@ function AdminWorkspace() {
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Live Active Queue ({activeQueue.length})
+                {t.liveActiveQueue} ({activeQueue.length})
               </h2>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Avg Consult: {clinicState.avg_consult_mins}m

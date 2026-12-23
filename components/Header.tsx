@@ -27,11 +27,11 @@ export function Header() {
   if (pathname === "/tv") return null;
 
   const navItems = [
-    { href: "/", label: "Tracker", icon: Activity },
-    { href: "/checkin", label: "Check-In", icon: QrCode },
-    { href: "/tv", label: "TV", icon: Tv },
-    { href: "/doctor", label: "Doctor", icon: Stethoscope },
-    { href: "/admin", label: "Admin", icon: ShieldCheck },
+    { href: "/", label: t.navTracker, icon: Activity },
+    { href: "/checkin", label: t.navCheckin, icon: QrCode },
+    { href: "/tv", label: t.navTv, icon: Tv },
+    { href: "/doctor", label: t.navDoctor, icon: Stethoscope },
+    { href: "/admin", label: t.navAdmin, icon: ShieldCheck },
   ];
 
   return (
@@ -60,8 +60,8 @@ export function Header() {
                 )}
                 {isOnline
                   ? backendMode === "supabase"
-                    ? "Live DB"
-                    : "Live Sync"
+                    ? t.liveDbBadge
+                    : t.onlineBadge
                   : "Offline"}
               </span>
             </div>

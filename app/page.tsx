@@ -162,15 +162,13 @@ export default function HomePage() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Real-Time Outpatient Queue
+              {t.heroBadge}
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
               {t.appName}
             </h1>
             <p className="mt-2 max-w-xl text-base text-slate-600 dark:text-slate-400">
-              Skip crowded hospital corridors. Book your token, track your live
-              position across 16 Indian languages, and receive instant turn
-              alerts even offline.
+              {t.heroSubtitle}
             </p>
           </div>
 
@@ -186,7 +184,7 @@ export default function HomePage() {
               href="/tv"
               className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-4 text-base font-bold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              Corridor TV
+              {t.corridorTv}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -212,7 +210,7 @@ export default function HomePage() {
                 type="submit"
                 className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-700"
               >
-                Lookup
+                {t.lookup}
               </button>
             </div>
             {returningLookupMsg && (
@@ -273,7 +271,7 @@ export default function HomePage() {
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-teal-100">Queue is clear</span>
+                <span className="text-xs text-teal-100">{t.queueClear}</span>
               )}
             </div>
           </div>
@@ -285,10 +283,10 @@ export default function HomePage() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Live Token Tracker
+              {t.liveTrackerTitle}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Enter your token number to view real-time position & wait time.
+              {t.liveTrackerSubtitle}
             </p>
           </div>
 
@@ -358,7 +356,7 @@ export default function HomePage() {
                 </span>
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Avg consult: {clinicState.avg_consult_mins} {t.minutes}
+                {t.avgConsult}: {clinicState.avg_consult_mins} {t.minutes}
               </p>
             </div>
 

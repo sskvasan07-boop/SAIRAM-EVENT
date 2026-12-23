@@ -17,6 +17,9 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
   if (!client) {
     client = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        persistSession: false,
+      },
       realtime: {
         params: {
           eventsPerSecond: 10,
@@ -25,4 +28,18 @@ export function getSupabaseClient(): SupabaseClient | null {
     });
   }
   return client;
+}
+
+export function getSupabaseConfigDiagnostics(): {
+  configured: boolean;
+  hasUrl: boolean;
+  hasAnonKey: boolean;
+} {
+  return {
+    configured: isSupabaseConfigured,
+    hasUrl: Boolean(supabaseUrl && !supabaseUrl.includes("your-project-ref")),
+    hasAnonKey: Boolean(
+      supabaseAnonKey && !supabaseAnonKey.includes("your-supabase-anon-key")
+    ),
+  };
 }

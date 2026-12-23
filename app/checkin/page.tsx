@@ -19,7 +19,7 @@ import type { Priority, Visit } from "@/lib/types";
 
 function CheckInForm() {
   const searchParams = useSearchParams();
-  const { t, lang, isOnline } = useApp();
+  const { t, lang, isOnline, setDbError } = useApp();
 
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -30,6 +30,7 @@ function CheckInForm() {
   const [history, setHistory] = useState<Visit[]>([]);
   const [prefilled, setPrefilled] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [issued, setIssued] = useState<{
     token: string;
     priority: Priority;
@@ -55,17 +56,25 @@ function CheckInForm() {
 
     let cancelled = false;
     (async () => {
-      const res = await lookupPatientByPhone(digits);
-      if (cancelled) return;
-      if (res.patient) {
-        setName(res.patient.name);
-        setAge(res.patient.age ? String(res.patient.age) : "");
-        setEmail(res.patient.email ?? "");
-        setHistory(res.history.filter((v) => v.status === "completed"));
-        setPrefilled(true);
-      } else {
-        setPrefilled(false);
-        setHistory([]);
+      try {
+        const res = await lookupPatientByPhone(digits);
+        if (cancelled) return;
+        if (res.patient) {
+          setName(res.patient.name);
+          setAge(res.patient.age ? String(res.patient.age) : "");
+          setEmail(res.patient.email ?? "");
+          setHistory(res.history.filter((v) => v.status === "completed"));
+          setPrefilled(true);
+        } else {
+          setPrefilled(false);
+          setHistory([]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : String(err);
+          setFormError(msg);
+          setDbError(msg);
+        }
       }
     })();
 
@@ -78,6 +87,7 @@ function CheckInForm() {
     e.preventDefault();
     if (!phone.trim() || !name.trim()) return;
     setSubmitting(true);
+    setFormError(null);
     try {
       const result = await bookToken({
         phone: phone.trim(),
@@ -98,6 +108,10 @@ function CheckInForm() {
         name: result.patient.name,
         offlineQueued: result.offlineQueued,
       });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setFormError(msg);
+      setDbError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -111,7 +125,7 @@ function CheckInForm() {
             <CheckCircle2 className="h-8 w-8" />
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            Token Issued!
+            {t.tokenIssued}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {issued.name}
@@ -140,7 +154,7 @@ function CheckInForm() {
           {issued.offlineQueued && (
             <div className="mb-4 flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
               <WifiOff className="h-4 w-4" />
-              Saved offline — will auto-sync when Wi-Fi returns
+              {t.savedOffline}
             </div>
           )}
 
@@ -150,7 +164,7 @@ function CheckInForm() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-teal-700"
             >
               <Clock className="h-4 w-4" />
-              Track Live Position & ETA
+              {t.trackLiveBtn}
             </Link>
             <button
               type="button"
@@ -160,7 +174,7 @@ function CheckInForm() {
               }}
               className="w-full rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Check In Another Patient
+              {t.checkInAnother}
             </button>
           </div>
         </div>
@@ -184,9 +198,15 @@ function CheckInForm() {
             {t.checkInTitle}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Enter your mobile number — returning patients auto-fill instantly.
+            {t.checkInSubtitle}
           </p>
         </div>
+
+        {formError && (
+          <div className="mb-4 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-200">
+            {formError}
+          </div>
+        )}
 
         {!isOnline && (
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
@@ -214,10 +234,9 @@ function CheckInForm() {
             <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
               <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <div>
-                <p className="font-bold">Returning patient recognized!</p>
+                <p className="font-bold">{t.returningRecognized}</p>
                 <p className="mt-0.5">
-                  Profile pre-filled with {history.length} past visit(s). Just
-                  tap <strong>{t.getToken}</strong>.
+                  ({history.length}) — <strong>{t.getToken}</strong>
                 </p>
               </div>
             </div>
@@ -255,7 +274,7 @@ function CheckInForm() {
 
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                Visit Type
+                {t.visitType}
               </label>
               <select
                 value={priority}
@@ -323,7 +342,7 @@ function CheckInForm() {
             disabled={submitting}
             className="w-full rounded-2xl bg-teal-600 px-6 py-4 text-lg font-extrabold text-white shadow-sm shadow-teal-600/25 transition hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60"
           >
-            {submitting ? "Issuing Token..." : t.getToken}
+            {submitting ? t.issuingToken : t.getToken}
           </button>
         </form>
       </div>

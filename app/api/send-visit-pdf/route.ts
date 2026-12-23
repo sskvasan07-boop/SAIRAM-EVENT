@@ -161,32 +161,54 @@ export async function POST(req: NextRequest) {
     const pdfBuffer = generateVisitPdfBuffer(body);
     const filename = `MediPulse-Visit-${body.tokenNumber}.pdf`;
 
-    const smtpHost = process.env.SMTP_HOST?.trim();
-    const smtpPort = Number(process.env.SMTP_PORT || "587");
-    const smtpUser = process.env.SMTP_USER?.trim();
-    const smtpPass = process.env.SMTP_PASS?.trim();
+    const smtpHost = process.env.SMTP_HOST?.trim() ?? "";
+    const smtpPort = Number(process.env.SMTP_PORT?.trim() || "587");
+    const smtpUser = process.env.SMTP_USER?.trim() ?? "";
+    const rawSmtpPass = process.env.SMTP_PASS?.trim() ?? "";
+    // Gmail App Passwords are often copied with spaces ("abcd efgh ijkl mnop")
+    const smtpPass = smtpHost.toLowerCase().includes("gmail")
+      ? rawSmtpPass.replace(/\s+/g, "")
+      : rawSmtpPass;
     const smtpFrom =
       process.env.SMTP_FROM?.trim() ||
       `"MediPulse Queue" <${smtpUser || "noreply@medipulse-clinic.gov.in"}>`;
 
-    const hasSmtp = Boolean(
-      smtpHost &&
-        smtpUser &&
-        smtpPass &&
-        !smtpUser.includes("your-clinic-email") &&
-        !smtpPass.includes("your-app-password")
-    );
+    const missingEnv: string[] = [];
+    if (!smtpHost) missingEnv.push("SMTP_HOST");
+    if (!smtpUser || smtpUser.includes("your-clinic-email")) {
+      missingEnv.push("SMTP_USER");
+    }
+    if (!smtpPass || smtpPass.includes("your-app-password")) {
+      missingEnv.push("SMTP_PASS");
+    }
 
-    if (!hasSmtp || !body.patientEmail) {
+    const hasSmtp = missingEnv.length === 0;
+    const recipientEmail = body.patientEmail?.trim() ?? "";
+
+    // Mock mode ONLY when SMTP environment variables are completely absent
+    if (!hasSmtp) {
       return NextResponse.json({
         success: true,
         mode: "mock-fallback",
+        missingEnv,
         filename,
         pdfSizeBytes: pdfBuffer.length,
         pdfBase64: pdfBuffer.toString("base64"),
-        message: !body.patientEmail
-          ? "PDF generated successfully (no patient email provided)."
-          : "SMTP not configured — PDF generated in memory and returned in mock mode so the demo never crashes.",
+        message: `SMTP not configured (missing: ${missingEnv.join(
+          ", "
+        )}) — PDF generated in memory (mock mode).`,
+      });
+    }
+
+    if (!recipientEmail) {
+      return NextResponse.json({
+        success: true,
+        mode: "no-recipient",
+        filename,
+        pdfSizeBytes: pdfBuffer.length,
+        pdfBase64: pdfBuffer.toString("base64"),
+        message:
+          "PDF generated successfully, but no patient email address was provided for this visit.",
       });
     }
 
@@ -198,11 +220,14 @@ export async function POST(req: NextRequest) {
         user: smtpUser,
         pass: smtpPass,
       },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     });
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: smtpFrom,
-      to: body.patientEmail,
+      to: recipientEmail,
       subject: `MediPulse Visit Summary — Token ${body.tokenNumber}`,
       text: [
         `Hello ${body.patientName},`,
@@ -227,18 +252,42 @@ export async function POST(req: NextRequest) {
       success: true,
       mode: "smtp-sent",
       filename,
-      recipient: body.patientEmail,
+      recipient: recipientEmail,
+      messageId: info.messageId,
+      accepted: info.accepted,
       pdfSizeBytes: pdfBuffer.length,
-      message: `Visit summary PDF emailed to ${body.patientEmail}.`,
+      message: `Visit summary PDF emailed to ${recipientEmail}.`,
     });
   } catch (err) {
-    console.error("PDF Email Route Error:", err);
+    const smtpErr = err as {
+      message?: string;
+      code?: string;
+      command?: string;
+      response?: string;
+      responseCode?: number;
+    };
+    const exactError =
+      smtpErr?.response ||
+      smtpErr?.message ||
+      "Failed to generate/send PDF.";
+    console.error("PDF Email Route Error:", {
+      message: smtpErr?.message,
+      code: smtpErr?.code,
+      command: smtpErr?.command,
+      response: smtpErr?.response,
+      responseCode: smtpErr?.responseCode,
+    });
     return NextResponse.json(
       {
         success: false,
-        mode: "error-fallback",
-        error:
-          err instanceof Error ? err.message : "Failed to generate/send PDF.",
+        mode: "smtp-error",
+        error: exactError,
+        code: smtpErr?.code ?? null,
+        command: smtpErr?.command ?? null,
+        responseCode: smtpErr?.responseCode ?? null,
+        message: `SMTP delivery failed: ${exactError}${
+          smtpErr?.code ? ` (${smtpErr.code})` : ""
+        }`,
       },
       { status: 500 }
     );
