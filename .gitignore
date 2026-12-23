@@ -8,9 +8,6 @@
 /out/
 /build/
 
-# rust build artifacts
-/target/
-
 # misc
 .DS_Store
 *.pem

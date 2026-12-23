@@ -1,7 +1,7 @@
 import type { Priority, Visit, VisitEtaResult } from "./types";
 
 /**
- * Pure TypeScript fallback ETA engine matching the Rust `/api/eta.rs` algorithm:
+ * Pure TypeScript weighted ETA engine:
  * - Emergency = 20 minutes base
  * - Standard (normal) = 6 minutes base
  * - Follow-up = 3 minutes base
@@ -24,7 +24,7 @@ export interface EtaEngineResponse {
   rolling_avg_consult_mins: number;
   emergency_delay_mins: number;
   queue_etas: VisitEtaResult[];
-  computed_by: "typescript" | "rust";
+  computed_by: "typescript";
 }
 
 export function sortQueueByPriority<

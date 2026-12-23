@@ -29,13 +29,13 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   return NextResponse.json({
-    service: "MediPulse Dynamic ETA Engine (TypeScript fallback)",
+    service: "MediPulse Dynamic ETA Engine",
+    engine: "typescript",
     weights: {
       emergency_mins: 20,
       standard_mins: 6,
       followup_mins: 3,
       rolling_window: 3,
     },
-    rust_handler: "/api/eta.rs",
   });
 }

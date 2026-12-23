@@ -11,7 +11,7 @@ An offline-capable, multilingual (16 Indian languages) Progressive Web App (PWA)
 - **Voice Announcements**: Native Web Speech API (`window.speechSynthesis`) on `/tv` announces each called token and emergency jump aloud.
 - **Offline-First PWA**: `public/manifest.json`, `public/sw.js`, and IndexedDB + localStorage fallback queue (`lib/offline-queue.ts`) that auto-syncs when online.
 - **Automated Visit Summary PDF Email**: `POST /api/send-visit-pdf` generates an A4 PDF in memory with `jspdf` and emails it via `nodemailer` (with graceful mock fallback when SMTP keys are unset).
-- **Optional Rust Compute Endpoint**: Standalone Vercel Rust serverless handler at `api/eta.rs` (`Cargo.toml`) using `vercel_runtime` 2.x, paired with a pure TypeScript fallback (`lib/eta.ts` & `/api/eta`).
+- **Dynamic Weighted ETA Engine**: Pure TypeScript App Router endpoint at `/api/eta` (Emergency = 20m, Standard = 6m, Follow-up = 3m, blended with the rolling average of the last 3 consultations).
 
 ## Pages & Demo PINs
 | Route | Purpose | PIN |
@@ -39,4 +39,4 @@ npm run dev
 ## Vercel Deployment
 1. Push this repository to GitHub and import it into Vercel.
 2. Configure environment variables from `.env.example`.
-3. Deploy — Next.js App Router, PWA headers, `/api/send-visit-pdf`, and optional Rust `/api/eta.rs` are pre-configured.
+3. Deploy — Next.js App Router, PWA headers, `/api/send-visit-pdf`, and `/api/eta` are pre-configured.
