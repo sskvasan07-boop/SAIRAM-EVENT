@@ -113,13 +113,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setClinicState(snap.clinicState);
     if (snap.error) {
       setDbError(snap.error);
-    } else {
+    } else if (backendMode === "supabase") {
       setDbError(null);
     }
-  }, []);
+  }, [backendMode]);
 
   // Initial load + realtime subscription
   useEffect(() => {
+    if (backendMode !== "supabase") {
+      setDbError(
+        "Supabase environment variables are missing (set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel/env). Local demo data is only shown until configured."
+      );
+    }
     void refreshQueue();
     const unsub = subscribeToQueueChanges(
       () => {
@@ -135,7 +140,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     );
     return () => unsub();
-  }, [refreshQueue]);
+  }, [backendMode, refreshQueue]);
 
   // Online/offline listeners + auto-sync pending IndexedDB bookings
   useEffect(() => {
